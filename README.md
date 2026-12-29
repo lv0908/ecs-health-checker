@@ -26,7 +26,7 @@ It is built to run on a laptop, in AWS CloudShell, or as a gate in a CI/CD pipel
 
 ## Example output
 
-Scanning the [Terraform demo](#try-it-terraform-demo) with the load balancer turned on:
+Real output from scanning the [Terraform demo](#try-it-terraform-demo) in a live AWS account, with the load balancer turned on (security group IDs replaced):
 
 ```text
 $ ecs-health-checker --region eu-west-1 --cluster ehc-demo-cluster

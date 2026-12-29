@@ -1,0 +1,31 @@
+# Nightly ECS scan in GitHub Actions.
+# Uses GitHub's OIDC provider to assume a read-only role, so no access keys are stored.
+# The role needs the policy in iam/ecs-health-checker-readonly.json.
+name: ECS health check
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.ECS_SCAN_ROLE_ARN }}
+          aws-region: eu-west-1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install git+https://github.com/lv0908/ecs-health-checker.git
+      - name: Scan and fail on high or critical findings
+        run: |
+          ecs-health-checker --output markdown --output-file report.md --fail-on high || status=$?
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          exit "${status:-0}"

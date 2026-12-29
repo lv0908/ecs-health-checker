@@ -1,0 +1,38 @@
+# ECS scan as a gate in an Azure DevOps pipeline.
+# Needs the "AWS Toolkit for Azure DevOps" extension and an AWS service
+# connection whose role has the policy in iam/ecs-health-checker-readonly.json.
+trigger: none
+
+schedules:
+  - cron: "0 6 * * *"
+    displayName: Daily ECS scan
+    branches:
+      include: [main]
+    always: true
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: "3.12"
+
+  - script: pip install git+https://github.com/lv0908/ecs-health-checker.git
+    displayName: Install ecs-health-checker
+
+  - task: AWSShellScript@1
+    displayName: Scan ECS (fail on high)
+    inputs:
+      awsCredentials: aws-readonly   # your service connection name
+      regionName: eu-west-1
+      scriptType: inline
+      inlineScript: |
+        ecs-health-checker --output json --fail-on high \
+          --output-file $(Build.ArtifactStagingDirectory)/ecs-report.json
+
+  - task: PublishBuildArtifacts@1
+    condition: always()
+    inputs:
+      PathtoPublish: $(Build.ArtifactStagingDirectory)
+      ArtifactName: ecs-health-report

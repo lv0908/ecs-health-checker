@@ -224,12 +224,12 @@ mkdir -p ~/bin && cd ~/bin
 curl -sSLo tf.zip https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_linux_amd64.zip
 unzip -o tf.zip terraform && rm tf.zip
 grep -q 'HOME/bin' ~/.bashrc || echo 'export PATH=$HOME/bin:$PATH' >> ~/.bashrc
-grep -q '.local/bin' ~/.bashrc || echo 'export PATH=$HOME/.local/bin:$PATH' >> ~/.bashrc
 source ~/.bashrc && terraform version
 
 # 2. Get the code and install the checker
+# (CloudShell's python3 runs inside a virtualenv, so no --user here)
 cd ~ && git clone https://github.com/lv0908/ecs-health-checker.git
-cd ~/ecs-health-checker && python3 -m pip install --user .
+cd ~/ecs-health-checker && python3 -m pip install .
 ecs-health-checker --version
 
 # 3. Deploy the demo (add -var create_alb=true to include the load balancer)
@@ -246,10 +246,13 @@ ecs-health-checker --region eu-west-1 --cluster ehc-demo-cluster --output markdo
 terraform destroy
 ```
 
-If CloudShell restarts before you destroy, run the two lines below first. The state file
-is safe in your home folder; only the provider needs downloading again.
+If CloudShell restarts before you destroy, run the lines below first. The state file
+is safe in your home folder; only the provider needs downloading again. If
+`ecs-health-checker` is no longer found after a restart, the virtualenv was reset, so
+install it again.
 
 ```bash
+cd ~/ecs-health-checker && python3 -m pip install .    # only if the command is missing
 cd ~/ecs-health-checker/demo/terraform
 export TF_DATA_DIR=/tmp/ehc-terraform && terraform init
 ```
